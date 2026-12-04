@@ -850,17 +850,25 @@
                 const selReg = document.getElementById('inp-region');
                 const selCom = document.getElementById('inp-comuna');
 
-                const regiones = data.regiones || data;
-                regiones.forEach(reg => {
+                // El JSON es una lista plana [{ "Región": ..., "Comuna": ... }]:
+                // agrupar en Map(región → [comunas])
+                const mapa = new Map();
+                data.forEach(item => {
+                    const reg = item['Región'];
+                    if (!reg) return;
+                    if (!mapa.has(reg)) mapa.set(reg, []);
+                    mapa.get(reg).push(item['Comuna']);
+                });
+
+                mapa.forEach((_, reg) => {
                     const opt = document.createElement('option');
-                    opt.value = opt.textContent = reg.region;
+                    opt.value = opt.textContent = reg;
                     selReg.appendChild(opt);
                 });
 
                 selReg.addEventListener('change', () => {
                     selCom.innerHTML = '<option value="">Selecciona una comuna</option>';
-                    const reg = regiones.find(r => r.region === selReg.value);
-                    if (reg) reg.comunas.forEach(c => {
+                    (mapa.get(selReg.value) || []).forEach(c => {
                         const opt = document.createElement('option');
                         opt.value = opt.textContent = c;
                         selCom.appendChild(opt);
